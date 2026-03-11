@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valand'art Créations | Bijouterie d'Art</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --cream: #F2E7D3;
+            --anthracite: #333232;
+            --gold: #C5A059;
+            --white: #FFFFFF;
+            --transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: var(--cream); color: var(--anthracite); font-family: 'Montserrat', sans-serif; overflow-x: hidden; }
+
+        /* HEADER */
+        nav {
+            background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px);
+            padding: 15px 5%; position: sticky; top: 0; width: 100%; z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.03);
+        }
+        .nav-links { display: flex; gap: 30px; list-style: none; }
+        .nav-links a { text-decoration: none; color: var(--anthracite); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+        .logo-nav { height: 45px; cursor: pointer; }
+
+        /* BOUTONS */
+        .btn-buy { background: var(--anthracite); color: var(--white); border: none; padding: 15px; width: 100%; font-weight: 700; letter-spacing: 2px; cursor: pointer; text-transform: uppercase; font-size: 0.8rem; transition: var(--transition); }
+        .btn-buy:hover { background: var(--gold); }
+        .btn-desc { background: none; border: none; color: var(--gold); text-decoration: underline; cursor: pointer; font-size: 0.75rem; margin-bottom: 15px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+
+        /* GRID PRODUITS */
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 40px; padding: 60px 5%; max-width: 1400px; margin: 0 auto; }
+        .product-card { background: var(--white); padding: 15px; border-radius: 2px; transition: var(--transition); }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.06); }
+        
+        .img-box { height: 420px; overflow: hidden; position: relative; background: #f9f9f9; display: flex; align-items: center; justify-content: center; }
+        .product-img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.6s ease; }
+        .product-img.secondary { position: absolute; top: 0; left: 0; opacity: 0; }
+        .product-card:hover .product-img.main { opacity: 0; }
+        .product-card:hover .product-img.secondary { opacity: 1; }
+
+        /* MODALES */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 3000; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--white); max-width: 550px; width: 100%; padding: 40px; position: relative; border-radius: 4px; text-align: center; }
+        .close-modal { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; cursor: pointer; color: var(--anthracite); }
+
+        /* PANIER DRAWER */
+        .drawer { position: fixed; right: -500px; top: 0; width: 500px; height: 100vh; background: white; z-index: 2000; transition: 0.5s cubic-bezier(0.77,0,0.175,1); padding: 40px; display: flex; flex-direction: column; }
+        .drawer.open { right: 0; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); visibility: hidden; opacity: 0; z-index: 1500; transition: 0.4s; }
+        .overlay.active { visibility: visible; opacity: 1; }
+
+        /* PAIEMENT SIMULÉ */
+        .pay-step { display: none; }
+        .pay-step.active { display: block; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; font-family: 'Montserrat'; }
+        .loader { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--gold); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* TOAST */
+        #toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--anthracite); color: white; padding: 12px 30px; border-radius: 50px; font-size: 0.8rem; z-index: 4000; opacity: 0; transition: 0.3s ease; pointer-events: none; border-bottom: 2px solid var(--gold); }
+
+        footer { background: var(--white); padding: 60px 5%; border-top: 1px solid #eee; margin-top: 50px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <ul class="nav-links">
+            <li><a href="#collection">Collection</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <img src="logo.png" class="logo-nav" onclick="window.scrollTo(0,0)">
+        <ul class="nav-links">
+            <li><a href="#service">Aide</a></li>
+            <li><a href="#" onclick="toggleCart()">Panier (<span id="count">0</span>)</a></li>
+        </ul>
+    </nav>
+
+    <div id="toast">Produit ajouté !</div>
+    <div class="overlay" id="overlay" onclick="toggleCart()"></div>
+    
+    <div class="drawer" id="drawer">
+        <h2 style="text-transform: uppercase; letter-spacing: 3px; margin-bottom: 30px; font-weight: 300;">Votre Sélection</h2>
+        <div id="cart-content" style="flex:1; overflow-y:auto;"></div>
+        <div style="padding-top: 20px; border-top: 2px solid var(--cream);">
+            <p style="display:flex; justify-content:space-between; margin-bottom: 20px;">TOTAL <span id="total" style="font-weight:700">0 €</span></p>
+            <button class="btn-buy" onclick="startPayment()">Passer au paiement</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-desc" onclick="closeModal('modal-desc')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="close-modal" onclick="closeModal('modal-desc')">&times;</span>
+            <h2 id="modal-title" style="color: var(--gold); margin-bottom: 20px; text-transform: uppercase; font-size: 1.2rem;"></h2>
+            <p id="modal-text" style="line-height: 1.8; color: #444; text-align: justify;"></p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-pay">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="close-modal" onclick="closeModal('modal-pay')">&times;</span>
+            <div id="step-1" class="pay-step active">
+                <h3>Livraison</h3>
+                <input type="text" placeholder="Nom complet">
+                <input type="email" placeholder="Email">
+                <input type="text" placeholder="Adresse complète">
+                <button class="btn-buy" style="margin-top:20px" onclick="nextStep(2)">Suivant</button>
+            </div>
+            <div id="step-2" class="pay-step">
+                <h3>Paiement Sécurisé</h3>
+                <input type="text" placeholder="Numéro de carte">
+                <div style="display:flex; gap:10px"><input type="text" placeholder="MM/YY"><input type="text" placeholder="CVC"></div>
+                <button class="btn-buy" style="margin-top:20px" onclick="nextStep(3)">Payer <span id="pay-total"></span></button>
+            </div>
+            <div id="step-3" class="pay-step"><h3>Validation...</h3><div class="loader"></div></div>
+            <div id="step-4" class="pay-step">
+                <div style="font-size: 3rem; color: var(--gold); margin-bottom: 20px;">✓</div>
+                <h2>Merci !</h2>
+                <p>Commande validée à l'atelier de Castelnau-d'Estrétefonds.</p>
+                <button class="btn-buy" style="margin-top:30px" onclick="location.reload()">Retour</button>
+            </div>
+        </div>
+    </div>
+
+    <section style="background: white; padding: 60px 0; text-align: center;">
+        <img src="logo.png" style="max-width: 230px; margin-bottom: 20px;">
+        <h1 style="letter-spacing: 5px; text-transform: uppercase; font-weight: 300; font-size: 1rem;">Bijouterie Artisanale</h1>
+    </section>
+
+    <main id="collection">
+        <div class="product-grid" id="grid"></div>
+    </main>
+
+    <footer>
+        <p>Valand'art - Castelnau-d'Estrétefonds</p>
+    </footer>
+
+    <script>
+        const products = [
+            { id: 1, name: "Boucle D'Or", price: 35, file: "Boucle D'Or.jpeg", alt: "Boucle D'Or 2.jpeg", desc: "Façonnée à la main, la 'Boucle D'Or' est une ode à la lumière. Sa structure martelée accroche chaque reflet." },
+            { id: 2, name: "Boucle Verte", price: 30, file: "Boucle Verte.jpeg", alt: null, desc: "Cette création signature marie l'éclat de l'or à la profondeur d'un vert forêt. Chaque pierre est sélectionnée pour sa pureté." },
+            { id: 3, name: "Collier à Médaille", price: 45, file: "Collier a Médaille.jpeg", alt: null, desc: "Bien plus qu'un collier, une amulette. La médaille gravée Valand'art repose sur une chaîne en maille fine." },
+            { id: 4, name: "Fleur Perlée", price: 38, file: "Fleur Perlée.jpeg", alt: "Fleur Perlée 2.jpeg", desc: "La rencontre entre la poésie florale et l'élégance nacrée. Chaque pétale est travaillé pour obtenir une texture unique." },
+            { id: 5, name: "Paillette à goutte", price: 32, file: "Paillette a goutte.jpeg", alt: null, desc: "Un jeu de mouvement hypnotique. La paillette dorée danse en harmonie avec une goutte de cristal." },
+            { id: 6, name: "Perle Disque", price: 35, file: "Perle Disque.jpeg", alt: "Perle Disque 2.jpeg", desc: "Le minimalisme dans toute sa splendeur. Ce disque parfait enserre une perle délicate, créant un contraste moderne." }
+        ];
+
+        let cart = [];
+
+        function render() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="img-box">
+                        <img src="${p.file}" class="product-img main" onerror="this.src='https://via.placeholder.com/400x500?text=${p.name}'">
+                        ${p.alt ? `<img src="${p.alt}" class="product-img secondary">` : ''}
+                    </div>
+                    <div class="product-info" style="text-align:center; padding-top:20px">
+                        <h3 style="text-transform:uppercase; font-size:0.9rem; margin-bottom:10px">${p.name}</h3>
+                        <p style="margin-bottom:10px; font-weight:300">${p.price} €</p>
+                        <button class="btn-desc" onclick="openDesc('${p.name.replace(/'/g, "\\'")}', '${p.desc.replace(/'/g, "\\")}')">Description</button>
+                        <button class="btn-buy" onclick="add(${p.id})">Ajouter au panier</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openDesc(title, text) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('modal-desc').classList.add('active');
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function add(id) {
+            const product = products.find(i => i.id === id);
+            cart.push(product);
+            updateUI();
+            const t = document.getElementById('toast');
+            t.innerText = product.name + " ajouté !";
+            t.style.opacity = '1';
+            setTimeout(() => t.style.opacity = '0', 2000);
+        }
+
+        function updateUI() {
+            document.getElementById('count').innerText = cart.length;
+            const total = cart.reduce((s,i) => s + i.price, 0);
+            document.getElementById('total').innerText = total + " €";
+            document.getElementById('pay-total').innerText = total + " €";
+            document.getElementById('cart-content').innerHTML = cart.map((item, idx) => `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid #f2e7d3; padding-bottom:10px">
+                    <p style="font-weight:700; font-size:0.75rem; text-transform:uppercase">${item.name}</p>
+                    <button onclick="remove(${idx})" style="border:none; background:none; cursor:pointer; color: #999">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function remove(idx) { cart.splice(idx, 1); updateUI(); }
+        function toggleCart() { document.getElementById('drawer').classList.toggle('open'); document.getElementById('overlay').classList.toggle('active'); }
+        function startPayment() { if(cart.length > 0) { toggleCart(); document.getElementById('modal-pay').classList.add('active'); } }
+        function nextStep(s) { 
+            document.querySelectorAll('.pay-step').forEach(x => x.classList.remove('active'));
+            document.getElementById('step-'+s).classList.add('active');
+            if(s === 3) setTimeout(() => nextStep(4), 2500);
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
